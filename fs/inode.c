@@ -204,6 +204,10 @@ int inode_init_always(struct super_block *sb, struct inode *inode)
 	if (unlikely(security_inode_alloc(inode)))
 		return -ENOMEM;
 	this_cpu_inc(nr_inodes);
+#ifdef CONFIG_CONT_PTE_HUGEPAGE
+	/* for cont-pte file hugepage */
+	inode->may_cont_pte = 0;
+#endif
 
 	return 0;
 }
@@ -567,7 +571,9 @@ void clear_inode(struct inode *inode)
 	xa_destroy(&inode->i_data.i_pages);
 
 	BUG_ON(inode->i_data.nrpages);
+#ifndef CONFIG_CONT_PTE_HUGEPAGE
 	BUG_ON(inode->i_data.nrexceptional);
+#endif
 	BUG_ON(!list_empty(&inode->i_data.private_list));
 	BUG_ON(!(inode->i_state & I_FREEING));
 	BUG_ON(inode->i_state & I_CLEAR);
